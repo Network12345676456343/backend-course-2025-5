@@ -17,31 +17,32 @@ const server = http.createServer(async (req, res) => {
   const code = req.url.slice(1);
   const filePath = `${options.cache}/${code}.jpg`;
 
-  if (req.method === "GET") {
-    try {
+  try {
+    if (req.method === "GET") {
       const data = await fs.readFile(filePath);
       res.writeHead(200, { "Content-Type": "image/jpeg" });
       res.end(data);
-    } catch {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end("Not Found");
+    } else if (req.method === "PUT") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      await fs.writeFile(filePath, Buffer.concat(chunks));
+      res.writeHead(201, { "Content-Type": "text/plain" });
+      res.end("Created");
+    } else if (req.method === "DELETE") {
+      await fs.unlink(filePath);
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end("Deleted");
+    } else {
+      res.writeHead(405, { "Content-Type": "text/plain" });
+      res.end("Method not allowed");
     }
-  } else if (req.method === "PUT") {
-    const chunks = [];
-    for await (const chunk of req) {
-      chunks.push(chunk);
-    }
-    const body = Buffer.concat(chunks);
-
-    await fs.writeFile(filePath, body);
-    res.writeHead(201, { "Content-Type": "text/plain" });
-    res.end("Created");
-  } else {
-    res.writeHead(405, { "Content-Type": "text/plain" });
-    res.end("Method not allowed");
+  } catch {
+    res.writeHead(404, { "Content-Type": "text/plain" });
+    res.end("Not Found");
   }
 });
 
 server.listen(options.port, options.host, () => {
   console.log(`Сервер запущено на http://${options.host}:${options.port}/`);
 });
+
