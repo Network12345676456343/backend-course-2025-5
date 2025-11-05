@@ -14,15 +14,10 @@ const options = program.opts();
 await fs.mkdir(options.cache, { recursive: true });
 
 const server = http.createServer(async (req, res) => {
+  const code = req.url.slice(1);
+  const filePath = `${options.cache}/${code}.jpg`;
+
   if (req.method === "GET") {
-    const code = req.url.slice(1);
-    if (!code) {
-      res.writeHead(400, { "Content-Type": "text/plain" });
-      return res.end("Bad request: no code provided");
-    }
-
-    const filePath = `${options.cache}/${code}.jpg`;
-
     try {
       const data = await fs.readFile(filePath);
       res.writeHead(200, { "Content-Type": "image/jpeg" });
@@ -31,6 +26,16 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, { "Content-Type": "text/plain" });
       res.end("Not Found");
     }
+  } else if (req.method === "PUT") {
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(chunk);
+    }
+    const body = Buffer.concat(chunks);
+
+    await fs.writeFile(filePath, body);
+    res.writeHead(201, { "Content-Type": "text/plain" });
+    res.end("Created");
   } else {
     res.writeHead(405, { "Content-Type": "text/plain" });
     res.end("Method not allowed");
