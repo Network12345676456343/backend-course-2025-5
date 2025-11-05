@@ -20,6 +20,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "GET") {
+      console.log(req.method)
       try {
         const data = await fs.readFile(filePath);
         res.writeHead(200, { "Content-Type": "image/jpeg" });
@@ -38,6 +39,7 @@ const server = http.createServer(async (req, res) => {
       }
     } 
     else if (req.method === "PUT") {
+      console.log(req.method)
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       await fs.writeFile(filePath, Buffer.concat(chunks));
@@ -45,6 +47,7 @@ const server = http.createServer(async (req, res) => {
       res.end("Created");
     } 
     else if (req.method === "DELETE") {
+      console.log(req.method)
       await fs.unlink(filePath);
       res.writeHead(200, { "Content-Type": "text/plain" });
       res.end("Deleted");
